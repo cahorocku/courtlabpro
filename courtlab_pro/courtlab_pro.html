@@ -1,0 +1,2238 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CourtLab Pro · 网球全维度训练与战术管理系统</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            court: {
+              bg: '#0F1115',
+              card: '#181B20',
+              cardHover: '#1F232A',
+              border: '#262B34',
+              volt: '#CCFF00',
+              voltDim: 'rgba(204, 255, 0, 0.14)',
+              cyan: '#38BDF8',
+              amber: '#FBBF24',
+              rose: '#FB7185',
+              emerald: '#34D399',
+              purple: '#A78BFA'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #0F1115;
+      color: #F1F5F9;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    /* 自定义滑块 */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 999px;
+      background: #262B34;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #CCFF00;
+      border: 3px solid #0F1115;
+      margin-top: -7px;
+      box-shadow: 0 0 10px rgba(204, 255, 0, 0.45);
+    }
+
+    .progress-fill {
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
+    }
+
+    .modal-backdrop {
+      animation: fadeIn 0.18s ease-out forwards;
+    }
+    .modal-panel {
+      animation: slideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes slideUp {
+      from { transform: translateY(24px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    @keyframes pulseBump {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.12); }
+      100% { transform: scale(1); }
+    }
+    .bump-anim {
+      animation: pulseBump 0.28s ease-out;
+    }
+
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    /* 隐藏横向滚动条 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-24 selection:bg-court-volt selection:text-court-bg">
+
+  <!-- ========================================== -->
+  <!-- 顶部全局导航栏                             -->
+  <!-- ========================================== -->
+  <header class="sticky top-0 z-30 bg-court-bg/92 backdrop-blur-md border-b border-court-border">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-court-volt flex items-center justify-center text-court-bg font-extrabold shadow-[0_0_15px_rgba(204,255,0,0.3)] shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+            <circle cx="12" cy="12" r="9.5"/>
+            <path d="M5.5 5.5c3.5 3.5 3.5 9.5 0 13"/>
+            <path d="M18.5 5.5c-3.5 3.5-3.5 9.5 0 13"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold tracking-tight text-white leading-tight flex items-center gap-1.5">
+            CourtLab <span class="text-court-volt">PRO</span>
+          </h1>
+          <p id="headerSubtitle" class="text-[11px] text-slate-400">发球机组合球与弱点专项复盘</p>
+        </div>
+      </div>
+
+      <!-- 全局操作：AI 全维度复盘 + 数据备份设置 -->
+      <div class="flex items-center gap-2">
+        <button onclick="openAiExportModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-court-card hover:bg-court-cardHover border border-court-volt/40 text-court-volt text-xs font-semibold transition active:scale-95">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          <span>AI 全维度复盘</span>
+        </button>
+        <button onclick="openSettingsModal()" class="p-2 rounded-xl bg-court-card hover:bg-court-cardHover border border-court-border text-slate-300 transition active:scale-95" title="数据备份与导入">
+          <i data-lucide="database" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================== -->
+  <!-- 主内容容器：4 大 Tab 视图                  -->
+  <!-- ========================================== -->
+  <main class="max-w-3xl mx-auto px-4 pt-4">
+
+    <!-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> -->
+    <!-- TAB 1: 弱点多球（发球机与组合球专项复盘）  -->
+    <!-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> -->
+    <div id="tab-weakness" class="tab-view space-y-4">
+      <!-- 周期概览看板 -->
+      <section class="rounded-2xl bg-court-card border border-court-border p-4 shadow-lg relative overflow-hidden">
+        <div class="absolute -right-10 -top-10 w-36 h-36 bg-court-volt/5 rounded-full blur-2xl pointer-events-none"></div>
+        <div class="flex items-start justify-between gap-2 mb-3">
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span id="cycleNameDisplay" class="text-sm font-bold text-white">第 1 周期 · 发球机组合球打磨</span>
+              <button onclick="openCycleEditModal()" class="text-slate-400 hover:text-court-volt p-1 rounded-lg transition" title="编辑微周期">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <p id="cycleDateRangeDisplay" class="text-xs font-mono text-slate-400 mt-0.5">2026.12.13 - 2026.12.26 (14天微周期)</p>
+          </div>
+          <span id="cycleRemainingBadge" class="px-2.5 py-1 rounded-full text-xs font-mono font-semibold bg-court-bg text-court-volt border border-court-border">
+            剩余 14 天
+          </span>
+        </div>
+
+        <div class="mb-3.5">
+          <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+            <span>周期时间进度</span>
+            <span id="cycleTimePercentText" class="font-mono">0%</span>
+          </div>
+          <div class="w-full h-1.5 bg-court-bg rounded-full overflow-hidden">
+            <div id="cycleTimeProgressBar" class="progress-fill h-full bg-slate-400 rounded-full" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5 pt-2 border-t border-court-border/80">
+          <div class="bg-court-bg/70 rounded-xl p-2.5 border border-court-border/50">
+            <div class="text-[11px] text-slate-400 mb-0.5">多球累计时长</div>
+            <div class="font-mono text-sm sm:text-base font-bold text-white">
+              <span id="statTotalHours" class="text-court-cyan">0</span><span class="text-slate-500 text-xs">/<span id="statTargetHours">0</span>h</span>
+            </div>
+          </div>
+          <div class="bg-court-bg/70 rounded-xl p-2.5 border border-court-border/50">
+            <div class="text-[11px] text-slate-400 mb-0.5">平均动作达标</div>
+            <div class="font-mono text-sm sm:text-base font-bold text-court-volt" id="statAvgQuality">--</div>
+          </div>
+          <div class="bg-court-bg/70 rounded-xl p-2.5 border border-court-border/50">
+            <div class="text-[11px] text-slate-400 mb-0.5">组合球复盘</div>
+            <div class="font-mono text-sm sm:text-base font-bold text-white">
+              <span id="statLogCount">0</span> <span class="text-xs font-sans font-normal text-slate-500">次</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 列表控制栏 -->
+      <div class="flex items-center justify-between pt-1">
+        <div class="flex items-center gap-2">
+          <h2 class="text-sm font-bold text-slate-200">发球机组合球弱点清单</h2>
+          <span id="weaknessCountBadge" class="px-2 py-0.5 text-xs font-mono rounded-full bg-court-card border border-court-border text-slate-400">0</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="openWeaknessModal()" class="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-court-card hover:bg-court-cardHover border border-court-border text-xs font-medium text-slate-200 transition active:scale-95">
+            <i data-lucide="plus" class="w-3.5 h-3.5 text-court-volt"></i>
+            <span>新增弱点</span>
+          </button>
+          <button onclick="openLogModal()" class="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-court-volt text-court-bg text-xs font-bold shadow-[0_0_12px_rgba(204,255,0,0.25)] transition active:scale-95">
+            <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+            <span>多球打卡</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 弱点卡片列表 -->
+      <div id="weaknessListContainer" class="space-y-3.5"></div>
+    </div>
+
+    <!-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> -->
+    <!-- TAB 2: 体能专项（每周3次 · 30分钟强化）     -->
+    <!-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> -->
+    <div id="tab-fitness" class="tab-view hidden space-y-4">
+      <!-- 本周体能目标进度看板 -->
+      <section class="rounded-2xl bg-court-card border border-court-border p-4 shadow-lg relative overflow-hidden">
+        <div class="absolute -right-8 -top-8 w-36 h-36 bg-court-cyan/5 rounded-full blur-2xl pointer-events-none"></div>
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-sm font-bold text-white">本周网球专项体能目标</h2>
+              <span class="px-2 py-0.5 text-[10px] font-mono rounded bg-court-cyan/15 text-court-cyan border border-court-cyan/30">3次 × 30min</span>
+            </div>
+            <p class="text-xs text-slate-400 mt-0.5">聚焦下肢爆发力、躯干抗旋转传导与核心稳定</p>
+          </div>
+          <button onclick="resetWeeklyFitnessCount()" class="text-[11px] px-2.5 py-1 rounded-lg bg-court-bg border border-court-border text-slate-400 hover:text-white transition" title="开启新的一周清零本周次数">
+            开启新周
+          </button>
+        </div>
+
+        <!-- 3 次打卡圆环/节点视觉指示器 -->
+        <div class="bg-court-bg/80 border border-court-border/70 rounded-xl p-3.5 mb-3">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="text-xs text-slate-300 font-medium">本周完成进度</span>
+            <span class="font-mono text-sm font-bold text-court-volt">
+              <span id="fitnessWeeklyDone">0</span> / 3 次 <span class="text-xs text-slate-400 font-normal">（累计 <span id="fitnessWeeklyMins" class="text-white">0</span> 分钟）</span>
+            </span>
+          </div>
+          <div class="grid grid-cols-3 gap-2.5" id="fitnessSessionSlots">
+            <!-- JS 动态生成 3 个打卡槽位 -->
+          </div>
+        </div>
+
+        <!-- 一键体能打卡主按钮 -->
+        <button onclick="openFitnessLogModal()" class="w-full py-3 rounded-xl bg-court-volt hover:brightness-105 text-court-bg font-bold text-sm flex items-center justify-center gap-2 shadow-[0_4px_18px_rgba(204,255,0,0.25)] transition active:scale-[0.99]">
+          <i data-lucide="dumbbell" class="w-4 h-4"></i>
+          <span>完成本次 30 分钟体能训练打卡</span>
+        </button>
+      </section>
+
+      <!-- 三大专项体能模块动作库 -->
+      <div class="flex items-center justify-between pt-1">
+        <h3 class="text-sm font-bold text-slate-200">三大核心体能模块与动作处方</h3>
+        <span class="text-[11px] text-slate-400">可点击勾选或编辑组数/负重</span>
+      </div>
+
+      <div id="fitnessModulesContainer" class="space-y-3.5"></div>
+
+      <!-- 近期体能训练历史记录 -->
+      <section class="pt-2">
+        <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2.5">近期体能训练日志</h3>
+        <div id="fitnessHistoryContainer" class="space-y-2"></div>
+      </section>
+    </div>
+
+    <!-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> -->
+    <!-- TAB 3: 失误雷达（高频失误与防错置顶提醒）  -->
+    <!-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> -->
+    <div id="tab-mistakes" class="tab-view hidden space-y-4">
+      <!-- 顶部：上场前防错置顶提醒区 (Focus Reminders) -->
+      <section class="rounded-2xl bg-gradient-to-br from-court-card to-[#1C191F] border border-amber-500/35 p-4 shadow-lg">
+        <div class="flex items-center justify-between mb-2.5">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center">
+              <i data-lucide="shield-alert" class="w-4 h-4"></i>
+            </span>
+            <div>
+              <h2 class="text-sm font-bold text-white">上场前防错置顶清单 (Top 3 顽固毛病)</h2>
+              <p class="text-[11px] text-amber-200/70">每次热身或盘间休息默念这 3 条核心纠正口诀</p>
+            </div>
+          </div>
+        </div>
+        <div id="topMistakesBanner" class="space-y-2 mt-3">
+          <!-- JS 动态渲染最高频 Top 3 -->
+        </div>
+      </section>
+
+      <!-- 失误原因管理控制栏 -->
+      <div class="flex items-center justify-between pt-1">
+        <div class="flex items-center gap-2">
+          <h3 class="text-sm font-bold text-slate-200">失误原因统计榜</h3>
+          <span id="mistakeCountBadge" class="px-2 py-0.5 text-xs font-mono rounded-full bg-court-card border border-court-border text-slate-400">0</span>
+        </div>
+        <button onclick="openMistakeModal()" class="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-court-volt text-court-bg text-xs font-bold transition active:scale-95">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          <span>新增易错点</span>
+        </button>
+      </div>
+
+      <!-- 分类筛选胶囊 -->
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1" id="mistakeFilterTabs">
+        <button onclick="setMistakeFilter('ALL')" data-cat="ALL" class="mistake-filter-btn px-3 py-1 rounded-full text-xs font-medium bg-court-volt text-court-bg">全部</button>
+        <button onclick="setMistakeFilter('步法/重心')" data-cat="步法/重心" class="mistake-filter-btn px-3 py-1 rounded-full text-xs font-medium bg-court-card text-slate-300 border border-court-border">步法/重心</button>
+        <button onclick="setMistakeFilter('盯球/节奏')" data-cat="盯球/节奏" class="mistake-filter-btn px-3 py-1 rounded-full text-xs font-medium bg-court-card text-slate-300 border border-court-border">盯球/节奏</button>
+        <button onclick="setMistakeFilter('发球/接发')" data-cat="发球/接发" class="mistake-filter-btn px-3 py-1 rounded-full text-xs font-medium bg-court-card text-slate-300 border border-court-border">发球/接发</button>
+        <button onclick="setMistakeFilter('心理/战术')" data-cat="心理/战术" class="mistake-filter-btn px-3 py-1 rounded-full text-xs font-medium bg-court-card text-slate-300 border border-court-border">心理/战术</button>
+      </div>
+
+      <!-- 失误卡片排行列表 -->
+      <div id="mistakesListContainer" class="space-y-3"></div>
+    </div>
+
+    <!-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> -->
+    <!-- TAB 4: 战术系统（优势面与得分套路管理）    -->
+    <!-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> -->
+    <div id="tab-tactics" class="tab-view hidden space-y-5">
+      <!-- 1. 我的优势面武器墙 (Core Weapons) -->
+      <section class="rounded-2xl bg-court-card border border-court-border p-4 shadow-lg">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-sm font-bold text-white flex items-center gap-1.5">
+              <i data-lucide="zap" class="w-4 h-4 text-court-volt"></i>
+              <span>我的技术优势面 (Core Weapons)</span>
+            </h2>
+            <p class="text-[11px] text-slate-400 mt-0.5">比赛中主动寻找机会去发挥的核心强项</p>
+          </div>
+          <button onclick="openWeaponModal()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-court-bg hover:bg-court-cardHover border border-court-border text-xs font-medium text-court-volt transition active:scale-95">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>添加优势项</span>
+          </button>
+        </div>
+
+        <div id="weaponsGridContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <!-- JS 动态渲染优势面卡片 -->
+        </div>
+      </section>
+
+      <!-- 2. 得分套路战术板 (Scoring Playbooks) -->
+      <section class="space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-bold text-slate-200 flex items-center gap-1.5">
+              <i data-lucide="crosshair" class="w-4 h-4 text-court-cyan"></i>
+              <span>高胜率得分套路库 (1-2 组合拳)</span>
+            </h3>
+            <p class="text-[11px] text-slate-400 mt-0.5">明确“什么场景触发”及“连续两到三拍怎么赢分”</p>
+          </div>
+          <button onclick="openTacticModal()" class="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-court-volt text-court-bg text-xs font-bold transition active:scale-95">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>新增战术套路</span>
+          </button>
+        </div>
+
+        <div id="tacticsListContainer" class="space-y-3.5">
+          <!-- JS 动态渲染战术板卡片 -->
+        </div>
+      </section>
+    </div>
+
+  </main>
+
+  <!-- ========================================== -->
+  <!-- 底部 4 Tab 固定导航栏                      -->
+  <!-- ========================================== -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-court-card/95 backdrop-blur-lg border-t border-court-border pb-safe">
+    <div class="max-w-3xl mx-auto grid grid-cols-4 h-16">
+      <button onclick="switchTab('weakness')" data-tab="weakness" class="nav-tab-btn flex flex-col items-center justify-center gap-1 text-court-volt transition">
+        <i data-lucide="target" class="w-5 h-5"></i>
+        <span class="text-[11px] font-semibold">弱点多球</span>
+      </button>
+      <button onclick="switchTab('fitness')" data-tab="fitness" class="nav-tab-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition">
+        <i data-lucide="flame" class="w-5 h-5"></i>
+        <span class="text-[11px] font-medium">体能专项</span>
+      </button>
+      <button onclick="switchTab('mistakes')" data-tab="mistakes" class="nav-tab-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition">
+        <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        <span class="text-[11px] font-medium">失误雷达</span>
+      </button>
+      <button onclick="switchTab('tactics')" data-tab="tactics" class="nav-tab-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition">
+        <i data-lucide="swords" class="w-5 h-5"></i>
+        <span class="text-[11px] font-medium">战术系统</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ========================================================================= -->
+  <!-- 弹窗组 1: Tab 1 弱点多球打卡 & 编辑弹窗                                   -->
+  <!-- ========================================================================= -->
+  <!-- 1A: 极速多球打卡弹窗 -->
+  <div id="logModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm modal-backdrop">
+    <div class="w-full max-w-lg bg-court-card border-t sm:border border-court-border rounded-t-3xl sm:rounded-3xl p-5 max-h-[92vh] overflow-y-auto modal-panel shadow-2xl">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b border-court-border">
+        <h3 class="text-base font-bold text-white flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-court-volt"></span>
+          <span>发球机/多球组合训练打卡</span>
+        </h3>
+        <button onclick="closeModal('logModal')" class="p-1.5 rounded-xl text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <form onsubmit="handleSaveLog(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">选择训练弱点项</label>
+          <select id="logWeaknessSelect" onchange="onLogWeaknessChange()" required class="w-full bg-court-bg border border-court-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-court-volt"></select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">训练日期</label>
+            <input type="date" id="logDateInput" required class="w-full bg-court-bg border border-court-border rounded-xl px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-court-volt">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">组合球难度阶段</label>
+            <select id="logStageSelect" class="w-full bg-court-bg border border-court-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-court-volt">
+              <option value="L1">L1 固定点位</option>
+              <option value="L2">L2 两点移动</option>
+              <option value="L3">L3 随机组合</option>
+              <option value="L4">L4 实战检验</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-medium text-slate-300">本次多球时长 (小时)</label>
+            <div class="flex gap-1.5">
+              <button type="button" onclick="document.getElementById('logDurationInput').value=0.5" class="px-2 py-0.5 text-xs font-mono rounded-lg bg-court-bg border border-court-border hover:border-court-volt text-slate-300">0.5h</button>
+              <button type="button" onclick="document.getElementById('logDurationInput').value=1" class="px-2 py-0.5 text-xs font-mono rounded-lg bg-court-bg border border-court-border hover:border-court-volt text-slate-300">1h</button>
+              <button type="button" onclick="document.getElementById('logDurationInput').value=1.5" class="px-2 py-0.5 text-xs font-mono rounded-lg bg-court-bg border border-court-border hover:border-court-volt text-slate-300">1.5h</button>
+            </div>
+          </div>
+          <input type="number" id="logDurationInput" step="0.1" min="0.1" max="12" value="1" required class="w-full bg-court-bg border border-court-border rounded-xl px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none focus:border-court-volt">
+        </div>
+
+        <div class="bg-court-bg/80 border border-court-border rounded-2xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-200">组合球动作达标率</span>
+            <span id="logQualityBadge" class="font-mono text-base font-bold text-court-volt">75%</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">达标球数 (选填)</label>
+              <input type="number" id="logSuccessBalls" min="0" placeholder="如: 80" oninput="calcQualityFromBalls()" class="w-full bg-court-card border border-court-border rounded-xl px-3 py-1.5 text-sm font-mono text-white focus:outline-none focus:border-court-volt">
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">总喂球数 (选填)</label>
+              <input type="number" id="logTotalBalls" min="1" placeholder="如: 100" oninput="calcQualityFromBalls()" class="w-full bg-court-card border border-court-border rounded-xl px-3 py-1.5 text-sm font-mono text-white focus:outline-none focus:border-court-volt">
+            </div>
+          </div>
+          <div>
+            <input type="range" id="logQualitySlider" min="0" max="100" value="75" oninput="document.getElementById('logQualityBadge').textContent=this.value+'%'" class="w-full">
+            <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-1">
+              <span>0% (降速拆解)</span>
+              <span>50% (及格)</span>
+              <span>80%+ (可进阶)</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">多球复盘体感与节奏反馈</label>
+          <div class="flex flex-wrap gap-1.5 mb-2">
+            <button type="button" onclick="appendNoteTag('logNoteInput','第二拍衔接慢')" class="px-2.5 py-1 text-[11px] rounded-lg bg-court-bg border border-court-border hover:border-court-volt/60 text-slate-300">+ 第二拍衔接慢</button>
+            <button type="button" onclick="appendNoteTag('logNoteInput','还原回位不及时')" class="px-2.5 py-1 text-[11px] rounded-lg bg-court-bg border border-court-border hover:border-court-volt/60 text-slate-300">+ 还原回位不及时</button>
+            <button type="button" onclick="appendNoteTag('logNoteInput','加速后手腕代偿')" class="px-2.5 py-1 text-[11px] rounded-lg bg-court-bg border border-court-border hover:border-court-volt/60 text-slate-300">+ 加速后手腕代偿</button>
+            <button type="button" onclick="appendNoteTag('logNoteInput','重心压得很稳')" class="px-2.5 py-1 text-[11px] rounded-lg bg-court-bg border border-court-border hover:border-court-volt/60 text-slate-300">+ 重心压得很稳</button>
+          </div>
+          <textarea id="logNoteInput" rows="2" placeholder="记录发球机球速/旋转设置下的连续击球感受..." class="w-full bg-court-bg border border-court-border rounded-xl px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-court-volt"></textarea>
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-court-volt text-court-bg font-bold text-sm hover:brightness-105 transition">保存多球复盘记录</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 1B: 新增/编辑弱点项弹窗 -->
+  <div id="weaknessModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm modal-backdrop">
+    <div class="w-full max-w-lg bg-court-card border-t sm:border border-court-border rounded-t-3xl sm:rounded-3xl p-5 max-h-[92vh] overflow-y-auto modal-panel shadow-2xl">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b border-court-border">
+        <h3 id="weaknessModalTitle" class="text-base font-bold text-white">新增发球机组合球弱点</h3>
+        <button onclick="closeModal('weaknessModal')" class="p-1.5 rounded-xl text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="handleSaveWeakness(event)" class="space-y-3.5">
+        <input type="hidden" id="editWeaknessId">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">弱点组合球名称 *</label>
+          <input type="text" id="wNameInput" required placeholder="如：反手高位切削 -> 衔接正手抢攻" class="w-full bg-court-bg border border-court-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-court-volt">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">当前组合难度阶段</label>
+            <select id="wStageSelect" class="w-full bg-court-bg border border-court-border rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-court-volt">
+              <option value="L1">L1 固定点位</option>
+              <option value="L2">L2 两点移动</option>
+              <option value="L3">L3 随机组合</option>
+              <option value="L4">L4 实战检验</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">周期目标时长 (小时)</label>
+            <input type="number" id="wTargetHoursInput" step="0.5" min="0.5" max="50" value="2" required class="w-full bg-court-bg border border-court-border rounded-xl px-3 py-2.5 text-sm font-mono text-white focus:outline-none focus:border-court-volt">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">发球机/多球组合设定 (Drill Setup)</label>
+          <input type="text" id="wComboInput" placeholder="如：1球反手高上旋 + 2球正手位中浅球，间隔2.2秒" class="w-full bg-court-bg border border-court-border rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-court-volt">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">动作核心口诀 (Cue)</label>
+          <textarea id="wCueInput" rows="2" placeholder="练前必看要领：转肩架拍，削完立刻分腿垫步还原..." class="w-full bg-court-bg border border-court-border rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-court-volt"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">量化达标标准 (Target)</label>
+          <input type="text" id="wTargetDescInput" placeholder="如：连续 10 组（20球）不失误且深区落点达标" class="w-full bg-court-bg border border-court-border rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-court-volt">
+        </div>
+        <div class="flex items-center justify-between pt-2 gap-3">
+          <button type="button" id="deleteWeaknessBtn" onclick="handleDeleteWeakness()" class="hidden px-4 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-semibold">删除</button>
+          <button type="submit" class="flex-1 py-3 rounded-xl bg-court-volt text-court-bg font-bold text-sm">保存弱点项</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 1C: 编辑微周期弹窗 -->
+  <div id="cycleModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm modal-backdrop p-4">
+    <div class="w-full max-w-md bg-court-card border border-court-border rounded-3xl p-5 modal-panel shadow-2xl">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b border-court-border">
+        <h3 class="text-base font-bold text-white">编辑训练微周期</h3>
+        <button onclick="closeModal('cycleModal')" class="p-1.5 rounded-xl text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="handleSaveCycle(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">周期名称</label>
+          <input type="text" id="cycleNameInput" required class="w-full bg-court-bg border border-court-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-court-volt">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">开始日期</label>
+            <input type="date" id="cycleStartInput" onchange="autoCalcCycleEnd()" required class="w-full bg-court-bg border border-court-border rounded-xl px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-court-volt">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">结束日期 (默认+13天)</label>
+            <input type="date" id="cycleEndInput" required class="w-full bg-court-bg border border-court-border rounded-xl px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-court-volt">
+          </div>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-court-volt text-court-bg font-bold text-sm">更新周期</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- 弹窗组 2: Tab 2 体能专项打卡 & 编辑动作弹窗                               -->
+  <!-- ========================================================================= -->
+  <!-- 2A: 30分钟体能打卡弹窗 -->
+  <div id="fitnessLogModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm modal-backdrop">
+    <div class="w-full max-w-lg bg-court-card border-t sm:border border-court-border rounded-t-3xl sm:rounded-3xl p-5 modal-panel shadow-2xl">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b border-court-border">
+        <h3 class="text-base font-bold text-white flex items-center gap-2">
+          <i data-lucide="flame" class="w-4 h-4 text-court-volt"></i>
+          <span>完成一次专项体能打卡</span>
+        </h3>
+        <button onclick="closeModal('fitnessLogModal')" class="p-1.5 rounded-xl text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="handleSaveFitnessLog(event)" class="space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">训练日期</label>
+            <input type="date" id="fitDateInput" required class="w-full bg-court-bg border border-court-border rounded-xl px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-court-volt">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">实际训练时长 (分钟)</label>
+            <input type="number" id="fitDurationInput" value="30" min="5" max="180" required class="w-full bg-court-bg border border-court-border rounded-xl px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-court-volt">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-2">本次涵盖的专项模块 (可多选)</label>
+          <div class="grid grid-cols-3 gap-2">
+            <label class="cursor-pointer">
+              <input type="checkbox" name="fitModule" value="下肢力量与爆发" checked class="peer hidden">
+              <div class="p-2.5 rounded-xl bg-court-bg border border-court-border peer-checked:border-court-volt peer-checked:bg-court-voltDim text-center text-xs font-semibold text-slate-300 peer-checked:text-court-volt transition">
+                下肢力量
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="checkbox" name="fitModule" value="抗旋转与核心传动" checked class="peer hidden">
+              <div class="p-2.5 rounded-xl bg-court-bg border border-court-border peer-checked:border-court-volt peer-checked:bg-court-voltDim text-center text-xs font-semibold text-slate-300 peer-checked:text-court-volt transition">
+                抗旋转
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="checkbox" name="fitModule" value="核心与肩袖稳定" checked class="peer hidden">
+              <div class="p-2.5 rounded-xl bg-court-bg border border-court-border peer-checked:border-court-volt peer-checked:bg-court-voltDim text-center text-xs font-semibold text-slate-300 peer-checked:text-court-volt transition">
+                核心稳定
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="bg-court-bg/80 border border-court-border rounded-2xl p-3.5">
+          <div class="flex justify-between items-center mb-2">
+            <span class="text-xs font-medium text-slate-300">主观疲劳度 RPE (1-10)</span>
+            <span id="fitRpeDisplay" class="font-mono text-sm font-bold text-court-cyan">RPE 7 · 较吃力</span>
+          </div>
+          <input type="range" id="fitRpeSlider" min="1" max="10" value="7" oninput="updateRpeLabel(this.value)" class="w-full">
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">体能备注 (可选)</label>
+          <input type="text" id="fitNoteInput" placeholder="如：保加利亚分腿蹲加了5kg哑铃，侧向抗旋转腹斜肌很有感" class="w-full bg-court-bg border border-court-border rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-court-volt">
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-court-volt text-court-bg font-bold text-sm">确认完成本次体能打卡</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2B: 新增体能动作弹窗 -->
+  <div id="fitnessDrillModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm modal-backdrop p-4">
+    <div class="w-full max-w-md bg-court-card border border-court-border rounded-3xl p-5 modal-panel shadow-2xl">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b border-court-border">
+        <h3 class="text-base font-bold text-white">添加体能训练动作</h3>
+        <button onclick="closeModal('fitnessDrillModal')" class="p-1.5 rounded-xl text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="handleSaveFitnessDrill(event)" class="space-y-3.5">
+        <input type="hidden" id="fitDrillModuleId">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">动作名称 *</label>
+          <input type="text" id="fitDrillNameInput" required placeholder="如：单腿硬拉 / 弹力带抗旋转推举" class="w-full bg-court-bg border border-court-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-court-volt">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">组数 / 次数 / 负重设定 *</label>
+          <input type="text" id="fitDrillSchemeInput" required placeholder="如：3组 × 每侧10次 (间隔45秒)" class="w-full bg-court-bg border border-court-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-court-volt">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">网球专项收益说明</label>
+          <input type="text" id="fitDrillBenefitInput" placeholder="如：提升开放式站位蹬地转髋爆发力" class="w-full bg-court-bg border border-court-border rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-court-volt">
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-court-volt text-court-bg font-bold text-sm">添加到模块</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- 弹窗组 3: Tab 3 失误雷达新增/编辑易错点弹窗                               -->
+  <!-- ========================================================================= -->
+  <div id="mistakeModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm modal-backdrop">
+    <div class="w-full max-w-lg bg-court-card border-t sm:border border-court-border rounded-t-3xl sm:rounded-3xl p-5 modal-panel shadow-2xl">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b border-court-border">
+        <h3 id="mistakeModalTitle" class="text-base font-bold text-white">新增易错点与纠正口诀</h3>
+        <button onclick="closeModal('mistakeModal')" class="p-1.5 rounded-xl text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="handleSaveMistake(event)" class="space-y-3.5">
+        <input type="hidden" id="editMistakeId">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">失误原因描述 *</label>
+          <input type="text" id="mTitleInput" required placeholder="如：下蹲重心不够（站着打球） / 发球看球时间太久" class="w-full bg-court-bg border border-court-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-court-volt">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">失误归类</label>
+            <select id="mCategorySelect" class="w-full bg-court-bg border border-court-border rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-court-volt">
+              <option value="步法/重心">步法/重心</option>
+              <option value="盯球/节奏">盯球/节奏</option>
+              <option value="发球/接发">发球/接发</option>
+              <option value="心理/战术">心理/战术</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">当前累计犯错次数</label>
+            <input type="number" id="mCountInput" min="0" value="1" required class="w-full bg-court-bg border border-court-border rounded-xl px-3 py-2.5 text-sm font-mono text-white focus:outline-none focus:border-court-volt">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">防错纠正口诀 (Fix Cue) *</label>
+          <textarea id="mFixCueInput" rows="2" required placeholder="上场前怎么提醒自己？如：来球过网前膝盖微屈降重心，眼睛死盯击球点慢半拍抬头。" class="w-full bg-court-bg border border-court-border rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-court-volt"></textarea>
+        </div>
+        <div class="flex items-center justify-between pt-2 gap-3">
+          <button type="button" id="deleteMistakeBtn" onclick="handleDeleteMistake()" class="hidden px-4 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-semibold">删除</button>
+          <button type="submit" class="flex-1 py-3 rounded-xl bg-court-volt text-court-bg font-bold text-sm">保存防错条目</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- 弹窗组 4: Tab 4 战术系统（优势面 & 得分套路弹窗）                         -->
+  <!-- ========================================================================= -->
+  <!-- 4A: 新增/编辑优势面武器弹窗 -->
+  <div id="weaponModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm modal-backdrop p-4">
+    <div class="w-full max-w-md bg-court-card border border-court-border rounded-3xl p-5 modal-panel shadow-2xl">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b border-court-border">
+        <h3 id="weaponModalTitle" class="text-base font-bold text-white">添加核心优势面</h3>
+        <button onclick="closeModal('weaponModal')" class="p-1.5 rounded-xl text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="handleSaveWeapon(event)" class="space-y-3.5">
+        <input type="hidden" id="editWeaponId">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">优势技术名称 *</label>
+          <input type="text" id="wpNameInput" required placeholder="如：正手斜线重上旋 / 一发外角平击" class="w-full bg-court-bg border border-court-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-court-volt">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">武器可靠度评级</label>
+          <select id="wpTierSelect" class="w-full bg-court-bg border border-court-border rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-court-volt">
+            <option value="A+">A+ 王牌制胜武器 (关键分敢用)</option>
+            <option value="A">A 稳定优势项 (相持占优)</option>
+            <option value="B">B 战术牵制武器 (节奏变化)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">优势特征与使用心得</label>
+          <textarea id="wpDescInput" rows="2" placeholder="如：球质重、弹跳高，能把对手压出底线两米外创造浅球机会。" class="w-full bg-court-bg border border-court-border rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-court-volt"></textarea>
+        </div>
+        <div class="flex items-center justify-between pt-2 gap-3">
+          <button type="button" id="deleteWeaponBtn" onclick="handleDeleteWeapon()" class="hidden px-4 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-semibold">删除</button>
+          <button type="submit" class="flex-1 py-3 rounded-xl bg-court-volt text-court-bg font-bold text-sm">保存优势武器</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4B: 新增/编辑得分套路战术板弹窗 -->
+  <div id="tacticModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm modal-backdrop">
+    <div class="w-full max-w-lg bg-court-card border-t sm:border border-court-border rounded-t-3xl sm:rounded-3xl p-5 max-h-[92vh] overflow-y-auto modal-panel shadow-2xl">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b border-court-border">
+        <h3 id="tacticModalTitle" class="text-base font-bold text-white">编辑得分套路战术板</h3>
+        <button onclick="closeModal('tacticModal')" class="p-1.5 rounded-xl text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="handleSaveTactic(event)" class="space-y-3.5">
+        <input type="hidden" id="editTacticId">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">套路名称 *</label>
+          <input type="text" id="tcNameInput" required placeholder="如：【发球局】一发外角拉开 + 第二拍正手攻大角" class="w-full bg-court-bg border border-court-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-court-volt">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">触发前提 / 适用局点 (When to use) *</label>
+          <input type="text" id="tcTriggerInput" required placeholder="如：平分(Deuce)区一发局，或对手反手偏弱站位靠左时" class="w-full bg-court-bg border border-court-border rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-court-volt">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">执行步骤拆解 (Step 1 → Step 2 → Step 3) *</label>
+          <textarea id="tcStepsInput" rows="3" required placeholder="1. 一发大角度切外角把对手拉出场外&#10;2. 提前向中路偏左移动准备正手侧身&#10;3. 迎前击打对方空出的反手大斜线制胜" class="w-full bg-court-bg border border-court-border rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-court-volt"></textarea>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">实战打成得分次数</label>
+            <input type="number" id="tcWinsInput" min="0" value="0" class="w-full bg-court-bg border border-court-border rounded-xl px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-court-volt">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">实战总尝试次数</label>
+            <input type="number" id="tcAttemptsInput" min="0" value="0" class="w-full bg-court-bg border border-court-border rounded-xl px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-court-volt">
+          </div>
+        </div>
+        <div class="flex items-center justify-between pt-2 gap-3">
+          <button type="button" id="deleteTacticBtn" onclick="handleDeleteTactic()" class="hidden px-4 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-semibold">删除</button>
+          <button type="submit" class="flex-1 py-3 rounded-xl bg-court-volt text-court-bg font-bold text-sm">保存得分套路</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- 全局弹窗: AI 全维度复盘导出 & 数据备份管理                                -->
+  <!-- ========================================================================= -->
+  <div id="aiModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm modal-backdrop">
+    <div class="w-full max-w-xl bg-court-card border-t sm:border border-court-border rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] flex flex-col modal-panel shadow-2xl">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-court-border">
+        <div>
+          <h3 class="text-base font-bold text-white flex items-center gap-2">
+            <i data-lucide="sparkles" class="w-4 h-4 text-court-volt"></i>
+            <span>AI 全维度教练复盘指令已就绪</span>
+          </h3>
+          <p class="text-xs text-slate-400 mt-0.5">已自动整合【弱点多球 + 体能打卡 + 高频失误 + 得分战术】四维数据</p>
+        </div>
+        <button onclick="closeModal('aiModal')" class="p-1.5 rounded-xl text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <textarea id="aiPromptOutput" readonly rows="12" class="w-full flex-1 bg-court-bg border border-court-border rounded-2xl p-3.5 text-xs font-mono text-slate-200 leading-relaxed focus:outline-none resize-none mb-4"></textarea>
+      <button onclick="copyAiPromptToClipboard()" class="w-full py-3 px-4 rounded-xl bg-court-volt text-court-bg font-bold text-sm flex items-center justify-center gap-2 hover:brightness-105 transition">
+        <i data-lucide="copy" class="w-4 h-4"></i>
+        <span>一键复制完整复盘指令</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm modal-backdrop p-4">
+    <div class="w-full max-w-md bg-court-card border border-court-border rounded-3xl p-5 modal-panel shadow-2xl space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-court-border">
+        <h3 class="text-base font-bold text-white">数据备份与本地存储管理</h3>
+        <button onclick="closeModal('settingsModal')" class="p-1.5 rounded-xl text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-xs text-slate-400 leading-relaxed">
+        全部 4 个模块的训练日志、失误排行与战术板均实时保存在当前浏览器本地存储中，离线可用。
+      </p>
+      <div class="space-y-2.5">
+        <button onclick="exportJsonBackup()" class="w-full py-3 px-4 rounded-xl bg-court-bg hover:bg-court-cardHover border border-court-border text-sm font-semibold text-white flex items-center justify-between transition">
+          <span>导出全量 JSON 备份文件</span>
+          <span class="text-xs font-mono text-court-volt">.json ↓</span>
+        </button>
+        <label class="w-full py-3 px-4 rounded-xl bg-court-bg hover:bg-court-cardHover border border-court-border text-sm font-semibold text-white flex items-center justify-between cursor-pointer transition">
+          <span>从 JSON 备份恢复数据</span>
+          <span class="text-xs font-mono text-court-cyan">选择文件 ↑</span>
+          <input type="file" accept=".json" onchange="importJsonBackup(event)" class="hidden">
+        </label>
+        <div class="pt-2 border-t border-court-border">
+          <button id="resetConfirmBtn" onclick="handleResetDemoData()" class="w-full py-2.5 px-4 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-xs font-semibold text-rose-400 transition">
+            重置为初始演示数据
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 全局轻提示 Toast -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+    <div class="px-4 py-2 rounded-full bg-court-card/95 border border-court-volt/50 text-xs font-medium text-white shadow-xl backdrop-blur-md flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-court-volt"></span>
+      <span id="toastMessage">操作成功</span>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 全局配置与全维度数据结构 (LocalStorage Persistence)
+    // =========================================================================
+    const STORAGE_KEY = 'courtlab_pro_system_v2';
+
+    const STAGE_CONFIG = {
+      'L1': { label: 'L1 固定点位', color: 'text-slate-300 bg-slate-800 border-slate-700' },
+      'L2': { label: 'L2 两点移动', color: 'text-sky-300 bg-sky-950/80 border-sky-800/70' },
+      'L3': { label: 'L3 随机组合', color: 'text-amber-300 bg-amber-950/80 border-amber-800/70' },
+      'L4': { label: 'L4 实战检验', color: 'text-court-volt bg-court-voltDim border-court-volt/40' }
+    };
+    const STAGE_ORDER = ['L1', 'L2', 'L3', 'L4'];
+
+    const TAB_META = {
+      weakness: '发球机组合球与弱点专项复盘',
+      fitness: '每周 3 次 · 30 分钟专项体能强化',
+      mistakes: '高频失误统计雷达与上场防错提醒',
+      tactics: '核心优势面与 1-2 得分套路战术板'
+    };
+
+    function getOffsetDateStr(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return d.toISOString().split('T')[0];
+    }
+
+    function getDefaultState() {
+      const today = getOffsetDateStr(0);
+      const twoDaysAgo = getOffsetDateStr(-2);
+      const endDate = getOffsetDateStr(11);
+
+      return {
+        activeTab: 'weakness',
+        cycle: {
+          name: '第 1 周期 · 发球机组合球打磨',
+          startDate: twoDaysAgo,
+          endDate: endDate
+        },
+        // Tab 1: 弱点组合球训练
+        weaknesses: [
+          {
+            id: 'w_1',
+            name: '1. 反手高位切削 -> 衔接正手抢攻',
+            stage: 'L2',
+            targetHours: 2.5,
+            comboSetup: '发球机 1 球反手位高弹跳上旋 + 2 球中路偏正手浅球，间隔 2.2 秒',
+            cue: '非持拍手架拍带转肩，拍面微开向下前方削切；削完立刻分腿垫步回位抢正手。',
+            targetDesc: '连续 12 组（24球）不失误，切削过网压深且第二拍正手迎前攻斜线。'
+          },
+          {
+            id: 'w_2',
+            name: '2. 二发外角上旋 -> 第三拍反手变直线',
+            stage: 'L2',
+            targetHours: 2.0,
+            comboSetup: '自主二发后，发球机立即喂一拍反手位中等速度深球',
+            cue: '抛球略靠头顶偏左，向上刷球背留住左手；落地后重心前压准备反手借力变线。',
+            targetDesc: '二发进区率 ≥ 80%（过网高1米以上），第三拍反手直线出界率 < 15%。'
+          },
+          {
+            id: 'w_3',
+            name: '3. 正手迎前击球点（中速组合球）',
+            stage: 'L3',
+            targetHours: 2.0,
+            comboSetup: '发球机随机深浅球模式，中速上旋持续 20 拍一组',
+            cue: '来球落地前完成转体引拍，保持重心前倾，在身前击球点完成随挥。',
+            targetDesc: '20 拍连续对拉中不出现因引拍晚导致的向后仰身击球。'
+          }
+        ],
+        logs: [
+          {
+            id: 'log_1',
+            weaknessId: 'w_1',
+            date: twoDaysAgo,
+            stage: 'L2',
+            duration: 1.0,
+            successBalls: 78,
+            totalBalls: 120,
+            quality: 65,
+            note: '反手切削深区控制达标，但第二拍抢正手时分腿垫步启动略慢。'
+          },
+          {
+            id: 'log_2',
+            weaknessId: 'w_2',
+            date: today,
+            stage: 'L2',
+            duration: 0.8,
+            successBalls: 50,
+            totalBalls: 60,
+            quality: 83,
+            note: '控制抛球位置后刷球轨迹非常稳定，第三拍反手借力很流畅。'
+          }
+        ],
+        // Tab 2: 体能专项 (每周3次, 每次30分钟)
+        fitness: {
+          weeklyGoalCount: 3,
+          sessionMinutes: 30,
+          modules: [
+            {
+              id: 'fm_lower',
+              title: '下肢力量与爆发 (Lower Body)',
+              subtitle: '强化底线蹬地、急停变向与低重心支撑',
+              color: 'cyan',
+              drills: [
+                { id: 'fd_1', name: '保加利亚分腿蹲', scheme: '3组 × 每侧10次 (手持哑铃/自重)', benefit: '单腿支撑稳定性与击球蹬地发力', done: true },
+                { id: 'fd_2', name: '侧向滑步跳接单腿落地稳定', scheme: '3组 × 12次 (落地停顿2秒)', benefit: '模拟底线大角度救球急停制动', done: false },
+                { id: 'fd_3', name: '高脚杯深蹲 + 爆发提踵', scheme: '3组 × 12次', benefit: '分腿垫步弹性与髋膝踝联动', done: false }
+              ]
+            },
+            {
+              id: 'fm_antirot',
+              title: '抗旋转与核心传动 (Anti-Rotation)',
+              subtitle: '强化击球瞬间躯干锁死与动力链鞭打传递',
+              color: 'volt',
+              drills: [
+                { id: 'fd_4', name: '弹力带 Pallof Press (抗旋转推举)', scheme: '3组 × 每侧12次 (顶峰停顿2秒)', benefit: '抵抗挥拍惯性，防止击球后身体散架', done: true },
+                { id: 'fd_5', name: '药球/弹力带侧向爆发抛砸', scheme: '3组 × 每侧10次', benefit: '下肢蹬转到躯干鞭打的爆发力传导', done: false },
+                { id: 'fd_6', name: '死虫式 (Dead Bug) 对侧抗伸展', scheme: '3组 × 16次 (慢速控制)', benefit: '发球过顶背弓时的腰椎核心保护', done: false }
+              ]
+            },
+            {
+              id: 'fm_core',
+              title: '核心与肩袖稳定 (Core & Stability)',
+              subtitle: '提升连续多拍相持耐力与发球肩关节保护',
+              color: 'purple',
+              drills: [
+                { id: 'fd_7', name: '侧桥支撑 + 上侧髋外展', scheme: '3组 × 每侧35秒', benefit: '侧向移动中的骨盆与核心侧链稳定', done: false },
+                { id: 'fd_8', name: '平板支撑交替划船', scheme: '3组 × 16次', benefit: '抗旋转核心控制与背部拉拽肌群', done: false },
+                { id: 'fd_9', name: '弹力带 YTWL 肩袖激活', scheme: '2组 × 每个字母10次', benefit: '预防发球与高压扣杀导致的肩袖劳损', done: true }
+              ]
+            }
+          ],
+          logs: [
+            {
+              id: 'fl_1',
+              date: twoDaysAgo,
+              durationMins: 30,
+              modules: ['下肢力量与爆发', '抗旋转与核心传动', '核心与肩袖稳定'],
+              rpe: 7,
+              note: '练球前完成30分钟循环，打球时感觉下肢重心明显更稳。'
+            }
+          ]
+        },
+        // Tab 3: 失误雷达 (高频易错点与防错置顶)
+        mistakes: [
+          {
+            id: 'm_1',
+            title: '下蹲重心不够（站着打球）',
+            category: '步法/重心',
+            count: 9,
+            fixCue: '来球过网前膝盖微屈降重心，保持大腿有酸胀感，用腿部蹬伸而非纯靠胳膊抡球。',
+            lastOccurred: today
+          },
+          {
+            id: 'm_2',
+            title: '发球/击球看球时间太久（过早抬头看落点）',
+            category: '盯球/节奏',
+            count: 7,
+            fixCue: '击球瞬间下巴锁住，球拍随挥完成后眼睛再多留 0.5 秒看原击球点，坚决不提前抬头！',
+            lastOccurred: today
+          },
+          {
+            id: 'm_3',
+            title: '分腿垫步 (Split Step) 启动慢半拍',
+            category: '步法/重心',
+            count: 5,
+            fixCue: '对手球拍触球瞬间双脚必须离地起跳落地，利用跟腱弹性向来球方向第一步爆发启动。',
+            lastOccurred: twoDaysAgo
+          },
+          {
+            id: 'm_4',
+            title: '领先局点思想松懈，回球变浅变保守',
+            category: '心理/战术',
+            count: 3,
+            fixCue: '40-15 领先时依然执行既定战术套路，保持拍头速度与过网高度，绝不推挡等对手失误。',
+            lastOccurred: twoDaysAgo
+          }
+        ],
+        // Tab 4: 战术系统 (优势面武器墙 + 得分套路库)
+        weapons: [
+          {
+            id: 'wp_1',
+            name: '正手斜线重上旋',
+            tier: 'A+',
+            desc: '球质重、弹跳高，能持续把对手压出底线外，创造浅球进攻机会。'
+          },
+          {
+            id: 'wp_2',
+            name: '一发外角平击/侧旋',
+            tier: 'A',
+            desc: '一发区大角度拉开对手站位，直接为第二拍正手空档抢攻铺路。'
+          },
+          {
+            id: 'wp_3',
+            name: '反手低平切削变化',
+            tier: 'B',
+            desc: '相持中突然切一拍低平球打乱对手借力节奏，迫使对方抬高回球。'
+          }
+        ],
+        tactics: [
+          {
+            id: 'tc_1',
+            name: '【发球局套路】一发外角拉开 + 第二拍正手攻大角',
+            trigger: '平分(Deuce)区一发局，或对手接发站位偏中路时',
+            steps: '1. 一发切外角大角度将对手拉出场外\n2. 发球落地瞬间向中路偏左垫步，提前侧身让出正手位\n3. 迎前击打对方空出的反手大斜线制胜',
+            wins: 11,
+            attempts: 15
+          },
+          {
+            id: 'tc_2',
+            name: '【相持破局】反手深区切削压制 + 抓浅球正手直线',
+            trigger: '底线多拍相持僵持不下，对方反手位怕低球时',
+            steps: '1. 连续 2 拍反手深区切削压低对方击球点\n2. 预判对方被迫挑高或回球不过发球线\n3. 迅速上步侧身，正手迎前平击打对方正手空档直线',
+            wins: 7,
+            attempts: 11
+          },
+          {
+            id: 'tc_3',
+            name: '【接发抢攻】二发抢攻对方反手位并随球上网',
+            trigger: '对手二发偏软、弹跳在腰部高度时',
+            steps: '1. 接发站位前移半步，抢上升点正手加力压对方反手深区\n2. 击球后顺势前冲至发球线附近分腿垫步\n3. 截击封堵对方被动挑高或软弱的穿越球',
+            wins: 4,
+            attempts: 7
+          }
+        ]
+      };
+    }
+
+    let appState = loadState();
+    let expandedWeaknessIds = new Set(['w_1']);
+    let currentMistakeFilter = 'ALL';
+    let resetConfirmTimer = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getDefaultState();
+        const parsed = JSON.parse(raw);
+        if (!parsed.cycle || !parsed.weaknesses || !parsed.fitness || !parsed.mistakes || !parsed.tactics) {
+          return getDefaultState();
+        }
+        return parsed;
+      } catch (e) {
+        return getDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        showToast('本地存储空间不足，请及时导出 JSON 备份');
+      }
+    }
+
+    // =========================================================================
+    // 2. 底部 4 Tab 路由切换逻辑
+    // =========================================================================
+    function switchTab(tabKey) {
+      appState.activeTab = tabKey;
+      saveState();
+
+      // 切换视图显隐
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+      const targetView = document.getElementById(`tab-${tabKey}`);
+      if (targetView) targetView.classList.remove('hidden');
+
+      // 更新底部按钮高亮状态
+      document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+        if (btn.dataset.tab === tabKey) {
+          btn.classList.remove('text-slate-400');
+          btn.classList.add('text-court-volt');
+        } else {
+          btn.classList.remove('text-court-volt');
+          btn.classList.add('text-slate-400');
+        }
+      });
+
+      // 更新顶部副标题
+      document.getElementById('headerSubtitle').textContent = TAB_META[tabKey] || '';
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 3. TAB 1: 弱点多球（发球机与组合球）渲染与交互
+    // =========================================================================
+    function getWeaknessMetrics(weaknessId) {
+      const wLogs = appState.logs.filter(l => l.weaknessId === weaknessId);
+      const totalLoggedHours = Number(wLogs.reduce((sum, l) => sum + Number(l.duration || 0), 0).toFixed(1));
+      const avgQuality = wLogs.length > 0
+        ? Math.round(wLogs.reduce((sum, l) => sum + Number(l.quality || 0), 0) / wLogs.length)
+        : null;
+
+      let statusBadge = { text: '待评估', cls: 'text-slate-400 bg-slate-800 border-slate-700', barColor: 'bg-slate-600' };
+      if (avgQuality !== null) {
+        if (avgQuality >= 80) {
+          statusBadge = { text: '达标 · 可进阶', cls: 'text-emerald-300 bg-emerald-950/80 border-emerald-700/70', barColor: 'bg-court-emerald' };
+        } else if (avgQuality >= 50) {
+          statusBadge = { text: '稳步打磨中', cls: 'text-amber-300 bg-amber-950/80 border-amber-700/70', barColor: 'bg-court-amber' };
+        } else {
+          statusBadge = { text: '需降速拆解', cls: 'text-rose-300 bg-rose-950/80 border-rose-700/70', barColor: 'bg-court-rose' };
+        }
+      }
+
+      return {
+        logs: wLogs.sort((a, b) => b.date.localeCompare(a.date)),
+        totalLoggedHours,
+        avgQuality,
+        statusBadge
+      };
+    }
+
+    function renderWeaknessTab() {
+      const { name, startDate, endDate } = appState.cycle;
+      document.getElementById('cycleNameDisplay').textContent = name;
+      document.getElementById('cycleDateRangeDisplay').textContent = `${startDate.replace(/-/g, '.')} - ${endDate.replace(/-/g, '.')}`;
+
+      const start = new Date(startDate + 'T00:00:00');
+      const end = new Date(endDate + 'T23:59:59');
+      const now = new Date();
+      const totalMs = Math.max(1, end - start);
+      const elapsedMs = Math.max(0, Math.min(totalMs, now - start));
+      const timePct = Math.round((elapsedMs / totalMs) * 100);
+      const remainingDays = Math.max(0, Math.ceil((end - now) / (1000 * 60 * 60 * 24)));
+
+      document.getElementById('cycleTimePercentText').textContent = `${timePct}%`;
+      document.getElementById('cycleTimeProgressBar').style.width = `${timePct}%`;
+      document.getElementById('cycleRemainingBadge').textContent = remainingDays > 0 ? `剩余 ${remainingDays} 天` : '周期已结束';
+
+      const targetHoursSum = appState.weaknesses.reduce((s, w) => s + Number(w.targetHours || 0), 0);
+      const loggedHoursSum = appState.logs.reduce((s, l) => s + Number(l.duration || 0), 0);
+      document.getElementById('statTotalHours').textContent = loggedHoursSum.toFixed(1);
+      document.getElementById('statTargetHours').textContent = targetHoursSum.toFixed(1);
+      document.getElementById('statLogCount').textContent = appState.logs.length;
+      document.getElementById('statAvgQuality').textContent = appState.logs.length > 0
+        ? Math.round(appState.logs.reduce((s, l) => s + Number(l.quality || 0), 0) / appState.logs.length) + '%'
+        : '--';
+
+      const container = document.getElementById('weaknessListContainer');
+      document.getElementById('weaknessCountBadge').textContent = appState.weaknesses.length;
+
+      if (appState.weaknesses.length === 0) {
+        container.innerHTML = `<div class="rounded-2xl bg-court-card border border-dashed border-court-border p-8 text-center text-xs text-slate-400">暂无发球机组合球训练项，点击右上角“新增弱点”开始创建。</div>`;
+        return;
+      }
+
+      container.innerHTML = appState.weaknesses.map(w => {
+        const m = getWeaknessMetrics(w.id);
+        const stageInfo = STAGE_CONFIG[w.stage] || STAGE_CONFIG['L1'];
+        const hoursPct = w.targetHours > 0 ? Math.min(100, Math.round((m.totalLoggedHours / w.targetHours) * 100)) : 0;
+        const qualityPct = m.avgQuality !== null ? m.avgQuality : 0;
+        const isExpanded = expandedWeaknessIds.has(w.id);
+
+        return `
+          <article class="rounded-2xl bg-court-card border border-court-border overflow-hidden">
+            <div class="p-4">
+              <div class="flex items-start justify-between gap-2 mb-2">
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h3 class="text-sm sm:text-base font-bold text-white">${escapeHtml(w.name)}</h3>
+                    <span class="px-2 py-0.5 text-[10px] font-semibold rounded-md border ${m.statusBadge.cls}">${m.statusBadge.text}</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button onclick="openLogModal('${w.id}')" class="px-2.5 py-1 rounded-lg bg-court-voltDim hover:bg-court-volt/25 text-court-volt text-xs font-semibold transition active:scale-95">+ 打卡</button>
+                  <button onclick="openWeaknessModal('${w.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+                    <i data-lucide="more-horizontal" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- 组合球设定标签与阶段切换 -->
+              <div class="flex items-center gap-2 flex-wrap mb-3">
+                <button onclick="cycleWeaknessStage('${w.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-mono border ${stageInfo.color} active:scale-95" title="点击切换组合难度阶段">
+                  <span>${stageInfo.label}</span>
+                  <i data-lucide="refresh-cw" class="w-3 h-3 opacity-75"></i>
+                </button>
+                ${w.comboSetup ? `<span class="text-[11px] text-slate-400 bg-court-bg px-2.5 py-1 rounded-lg border border-court-border/60 truncate max-w-full">🎾 ${escapeHtml(w.comboSetup)}</span>` : ''}
+              </div>
+
+              <!-- 双维进度条 -->
+              <div class="space-y-2.5 bg-court-bg/70 p-3 rounded-xl border border-court-border/60">
+                <div>
+                  <div class="flex justify-between text-xs mb-1">
+                    <span class="text-slate-400">多球时长进度</span>
+                    <span class="font-mono font-semibold text-court-cyan">${m.totalLoggedHours}h / ${w.targetHours}h (${hoursPct}%)</span>
+                  </div>
+                  <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                    <div class="progress-fill h-full bg-court-cyan rounded-full" style="width: ${hoursPct}%"></div>
+                  </div>
+                </div>
+                <div>
+                  <div class="flex justify-between text-xs mb-1">
+                    <span class="text-slate-400">组合球动作达标率</span>
+                    <span class="font-mono font-semibold ${m.avgQuality !== null ? 'text-white' : 'text-slate-500'}">${m.avgQuality !== null ? m.avgQuality + '%' : '暂无记录'}</span>
+                  </div>
+                  <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                    <div class="progress-fill h-full ${m.statusBadge.barColor} rounded-full" style="width: ${qualityPct}%"></div>
+                  </div>
+                </div>
+              </div>
+
+              <button onclick="toggleWeaknessExpand('${w.id}')" class="w-full mt-3 pt-2 border-t border-court-border/60 flex items-center justify-between text-xs text-slate-400 hover:text-slate-200">
+                <span>动作口诀与多球复盘记录 (${m.logs.length}条)</span>
+                <i data-lucide="chevron-down" class="w-4 h-4 transition-transform ${isExpanded ? 'rotate-180' : ''}"></i>
+              </button>
+            </div>
+
+            ${isExpanded ? `
+              <div class="px-4 pb-4 pt-2 bg-court-bg/40 border-t border-court-border/60 space-y-3">
+                <div class="space-y-1.5 text-xs bg-court-card p-3 rounded-xl border border-court-border/60">
+                  <div class="flex gap-2"><span class="font-mono font-bold text-court-volt shrink-0">CUE:</span><span class="text-slate-300">${escapeHtml(w.cue || '未设定')}</span></div>
+                  <div class="flex gap-2"><span class="font-mono font-bold text-court-cyan shrink-0">GOAL:</span><span class="text-slate-300">${escapeHtml(w.targetDesc || '未设定')}</span></div>
+                </div>
+                <div class="space-y-2">
+                  ${m.logs.length === 0 ? `<p class="text-xs text-slate-500 italic">暂无多球打卡记录。</p>` : m.logs.map(log => `
+                    <div class="p-2.5 rounded-xl bg-court-card border border-court-border/80 text-xs flex items-start justify-between gap-2">
+                      <div class="space-y-1">
+                        <div class="flex items-center gap-2 flex-wrap">
+                          <span class="font-mono text-slate-400">${log.date}</span>
+                          <span class="px-1.5 py-0.5 text-[10px] font-mono rounded bg-slate-800 text-slate-300">${log.stage}</span>
+                          <span class="font-mono text-court-cyan font-semibold">${log.duration}h</span>
+                          <span class="font-mono text-court-volt font-semibold">达标 ${log.quality}%</span>
+                          ${log.totalBalls ? `<span class="text-[11px] font-mono text-slate-500">(${log.successBalls}/${log.totalBalls}球)</span>` : ''}
+                        </div>
+                        ${log.note ? `<p class="text-slate-300">${escapeHtml(log.note)}</p>` : ''}
+                      </div>
+                      <button onclick="deleteSingleLog('${log.id}')" class="p-1 text-slate-500 hover:text-rose-400"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+          </article>
+        `;
+      }).join('');
+    }
+
+    function toggleWeaknessExpand(id) {
+      if (expandedWeaknessIds.has(id)) expandedWeaknessIds.delete(id);
+      else expandedWeaknessIds.add(id);
+      renderWeaknessTab();
+      lucide.createIcons();
+    }
+
+    function cycleWeaknessStage(id) {
+      const w = appState.weaknesses.find(item => item.id === id);
+      if (!w) return;
+      w.stage = STAGE_ORDER[(STAGE_ORDER.indexOf(w.stage) + 1) % STAGE_ORDER.length];
+      saveState();
+      renderWeaknessTab();
+      lucide.createIcons();
+      showToast(`已切换至 ${STAGE_CONFIG[w.stage].label}`);
+    }
+
+    function openLogModal(preselectId = null) {
+      if (appState.weaknesses.length === 0) {
+        showToast('请先添加至少一个弱点项目');
+        openWeaknessModal();
+        return;
+      }
+      const select = document.getElementById('logWeaknessSelect');
+      select.innerHTML = appState.weaknesses.map(w => `<option value="${w.id}">${escapeHtml(w.name)}</option>`).join('');
+      if (preselectId) select.value = preselectId;
+      document.getElementById('logDateInput').value = getOffsetDateStr(0);
+      document.getElementById('logDurationInput').value = '1';
+      document.getElementById('logSuccessBalls').value = '';
+      document.getElementById('logTotalBalls').value = '';
+      document.getElementById('logQualitySlider').value = 75;
+      document.getElementById('logQualityBadge').textContent = '75%';
+      document.getElementById('logNoteInput').value = '';
+      onLogWeaknessChange();
+      openModal('logModal');
+    }
+
+    function onLogWeaknessChange() {
+      const w = appState.weaknesses.find(i => i.id === document.getElementById('logWeaknessSelect').value);
+      if (w) document.getElementById('logStageSelect').value = w.stage;
+    }
+
+    function calcQualityFromBalls() {
+      const s = parseFloat(document.getElementById('logSuccessBalls').value);
+      const t = parseFloat(document.getElementById('logTotalBalls').value);
+      if (!isNaN(s) && !isNaN(t) && t > 0) {
+        const pct = Math.min(100, Math.max(0, Math.round((s / t) * 100)));
+        document.getElementById('logQualitySlider').value = pct;
+        document.getElementById('logQualityBadge').textContent = pct + '%';
+      }
+    }
+
+    function handleSaveLog(e) {
+      e.preventDefault();
+      const weaknessId = document.getElementById('logWeaknessSelect').value;
+      const sBalls = parseInt(document.getElementById('logSuccessBalls').value, 10);
+      const tBalls = parseInt(document.getElementById('logTotalBalls').value, 10);
+      appState.logs.push({
+        id: 'log_' + Date.now(),
+        weaknessId,
+        date: document.getElementById('logDateInput').value,
+        stage: document.getElementById('logStageSelect').value,
+        duration: parseFloat(document.getElementById('logDurationInput').value) || 0,
+        quality: parseInt(document.getElementById('logQualitySlider').value, 10) || 0,
+        successBalls: !isNaN(sBalls) ? sBalls : null,
+        totalBalls: !isNaN(tBalls) ? tBalls : null,
+        note: document.getElementById('logNoteInput').value.trim()
+      });
+      expandedWeaknessIds.add(weaknessId);
+      saveState();
+      renderWeaknessTab();
+      lucide.createIcons();
+      closeModal('logModal');
+      showToast('多球复盘记录已保存');
+    }
+
+    function deleteSingleLog(id) {
+      appState.logs = appState.logs.filter(l => l.id !== id);
+      saveState();
+      renderWeaknessTab();
+      lucide.createIcons();
+      showToast('已删除训练记录');
+    }
+
+    function openWeaknessModal(id = null) {
+      const delBtn = document.getElementById('deleteWeaknessBtn');
+      if (id) {
+        const w = appState.weaknesses.find(i => i.id === id);
+        if (!w) return;
+        document.getElementById('weaknessModalTitle').textContent = '编辑弱点组合球';
+        document.getElementById('editWeaknessId').value = w.id;
+        document.getElementById('wNameInput').value = w.name;
+        document.getElementById('wStageSelect').value = w.stage;
+        document.getElementById('wTargetHoursInput').value = w.targetHours;
+        document.getElementById('wComboInput').value = w.comboSetup || '';
+        document.getElementById('wCueInput').value = w.cue || '';
+        document.getElementById('wTargetDescInput').value = w.targetDesc || '';
+        delBtn.classList.remove('hidden');
+      } else {
+        document.getElementById('weaknessModalTitle').textContent = '新增发球机组合球弱点';
+        document.getElementById('editWeaknessId').value = '';
+        document.getElementById('wNameInput').value = '';
+        document.getElementById('wStageSelect').value = 'L2';
+        document.getElementById('wTargetHoursInput').value = '2';
+        document.getElementById('wComboInput').value = '';
+        document.getElementById('wCueInput').value = '';
+        document.getElementById('wTargetDescInput').value = '';
+        delBtn.classList.add('hidden');
+      }
+      openModal('weaknessModal');
+    }
+
+    function handleSaveWeakness(e) {
+      e.preventDefault();
+      const id = document.getElementById('editWeaknessId').value;
+      const payload = {
+        name: document.getElementById('wNameInput').value.trim(),
+        stage: document.getElementById('wStageSelect').value,
+        targetHours: parseFloat(document.getElementById('wTargetHoursInput').value) || 1,
+        comboSetup: document.getElementById('wComboInput').value.trim(),
+        cue: document.getElementById('wCueInput').value.trim(),
+        targetDesc: document.getElementById('wTargetDescInput').value.trim()
+      };
+      if (id) {
+        const idx = appState.weaknesses.findIndex(w => w.id === id);
+        if (idx !== -1) appState.weaknesses[idx] = { ...appState.weaknesses[idx], ...payload };
+        showToast('弱点项已更新');
+      } else {
+        const newId = 'w_' + Date.now();
+        appState.weaknesses.push({ id: newId, ...payload });
+        expandedWeaknessIds.add(newId);
+        showToast('已添加新弱点项');
+      }
+      saveState();
+      renderWeaknessTab();
+      lucide.createIcons();
+      closeModal('weaknessModal');
+    }
+
+    function handleDeleteWeakness() {
+      const id = document.getElementById('editWeaknessId').value;
+      if (!id) return;
+      appState.weaknesses = appState.weaknesses.filter(w => w.id !== id);
+      appState.logs = appState.logs.filter(l => l.weaknessId !== id);
+      saveState();
+      renderWeaknessTab();
+      lucide.createIcons();
+      closeModal('weaknessModal');
+      showToast('已删除弱点项');
+    }
+
+    function openCycleEditModal() {
+      document.getElementById('cycleNameInput').value = appState.cycle.name;
+      document.getElementById('cycleStartInput').value = appState.cycle.startDate;
+      document.getElementById('cycleEndInput').value = appState.cycle.endDate;
+      openModal('cycleModal');
+    }
+
+    function autoCalcCycleEnd() {
+      const val = document.getElementById('cycleStartInput').value;
+      if (!val) return;
+      const d = new Date(val + 'T00:00:00');
+      d.setDate(d.getDate() + 13);
+      document.getElementById('cycleEndInput').value = d.toISOString().split('T')[0];
+    }
+
+    function handleSaveCycle(e) {
+      e.preventDefault();
+      appState.cycle.name = document.getElementById('cycleNameInput').value.trim();
+      appState.cycle.startDate = document.getElementById('cycleStartInput').value;
+      appState.cycle.endDate = document.getElementById('cycleEndInput').value;
+      saveState();
+      renderWeaknessTab();
+      closeModal('cycleModal');
+      showToast('周期设定已更新');
+    }
+
+    // =========================================================================
+    // 4. TAB 2: 体能专项（每周3次 · 30分钟）渲染与交互
+    // =========================================================================
+    function renderFitnessTab() {
+      const fit = appState.fitness;
+      // 计算最近7天内或当前周期内的本周打卡次数
+      const sevenDaysAgo = getOffsetDateStr(-6);
+      const recentLogs = fit.logs.filter(l => l.date >= sevenDaysAgo);
+      const doneCount = recentLogs.length;
+      const totalMins = recentLogs.reduce((s, l) => s + Number(l.durationMins || 30), 0);
+
+      document.getElementById('fitnessWeeklyDone').textContent = doneCount;
+      document.getElementById('fitnessWeeklyMins').textContent = totalMins;
+
+      // 渲染 3 个周目标打卡槽位
+      const slotsContainer = document.getElementById('fitnessSessionSlots');
+      slotsContainer.innerHTML = [1, 2, 3].map(num => {
+        const log = recentLogs[num - 1];
+        if (log) {
+          return `
+            <div class="rounded-xl bg-court-voltDim border border-court-volt/50 p-2.5 flex flex-col items-center justify-center text-center">
+              <div class="w-6 h-6 rounded-full bg-court-volt text-court-bg flex items-center justify-center font-bold text-xs mb-1">✓</div>
+              <div class="text-[11px] font-bold text-white">第 ${num} 次完成</div>
+              <div class="text-[10px] font-mono text-court-volt">${log.date.slice(5)} · ${log.durationMins}m</div>
+            </div>
+          `;
+        } else {
+          return `
+            <div onclick="openFitnessLogModal()" class="cursor-pointer rounded-xl bg-court-card border border-dashed border-court-border hover:border-slate-600 p-2.5 flex flex-col items-center justify-center text-center transition">
+              <div class="w-6 h-6 rounded-full bg-court-bg border border-court-border text-slate-500 flex items-center justify-center text-xs mb-1">${num}</div>
+              <div class="text-[11px] font-medium text-slate-400">待完成</div>
+              <div class="text-[10px] font-mono text-slate-500">目标 30min</div>
+            </div>
+          `;
+        }
+      }).join('');
+
+      // 渲染 3 大体能模块卡片
+      const modContainer = document.getElementById('fitnessModulesContainer');
+      const colorMap = {
+        cyan: 'text-court-cyan border-court-cyan/30 bg-court-cyan/10',
+        volt: 'text-court-volt border-court-volt/30 bg-court-voltDim',
+        purple: 'text-court-purple border-court-purple/30 bg-court-purple/10'
+      };
+
+      modContainer.innerHTML = fit.modules.map(mod => {
+        const badgeCls = colorMap[mod.color] || colorMap.volt;
+        const doneDrills = mod.drills.filter(d => d.done).length;
+        return `
+          <article class="rounded-2xl bg-court-card border border-court-border p-4">
+            <div class="flex items-start justify-between gap-2 mb-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h4 class="text-sm font-bold text-white">${escapeHtml(mod.title)}</h4>
+                  <span class="px-2 py-0.5 text-[10px] font-mono rounded-md border ${badgeCls}">${doneDrills}/${mod.drills.length}</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(mod.subtitle)}</p>
+              </div>
+              <button onclick="openFitnessDrillModal('${mod.id}')" class="p-1.5 rounded-lg bg-court-bg hover:bg-court-cardHover border border-court-border text-slate-300 text-xs" title="新增训练动作">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+
+            <div class="space-y-2">
+              ${mod.drills.map(drill => `
+                <div class="flex items-start justify-between gap-2.5 p-2.5 rounded-xl bg-court-bg/70 border border-court-border/60 ${drill.done ? 'opacity-75' : ''}">
+                  <button onclick="toggleFitnessDrill('${mod.id}', '${drill.id}')" class="mt-0.5 w-4 h-4 rounded border flex items-center justify-center shrink-0 transition ${drill.done ? 'bg-court-volt border-court-volt text-court-bg' : 'border-slate-600 hover:border-court-volt'}">
+                    ${drill.done ? '<span class="text-[10px] font-extrabold">✓</span>' : ''}
+                  </button>
+                  <div class="flex-1 min-w-0" onclick="toggleFitnessDrill('${mod.id}', '${drill.id}')">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                      <span class="text-xs font-semibold ${drill.done ? 'line-through text-slate-400' : 'text-slate-100'}">${escapeHtml(drill.name)}</span>
+                      <span class="text-[11px] font-mono text-court-cyan">${escapeHtml(drill.scheme)}</span>
+                    </div>
+                    ${drill.benefit ? `<p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(drill.benefit)}</p>` : ''}
+                  </div>
+                  <button onclick="deleteFitnessDrill('${mod.id}', '${drill.id}')" class="p-1 text-slate-600 hover:text-rose-400 shrink-0">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      // 渲染历史体能日志
+      const histContainer = document.getElementById('fitnessHistoryContainer');
+      const sortedLogs = [...fit.logs].sort((a, b) => b.date.localeCompare(a.date));
+      if (sortedLogs.length === 0) {
+        histContainer.innerHTML = `<p class="text-xs text-slate-500 italic py-2">暂无体能打卡记录，点击上方按钮完成第一次 30 分钟训练吧！</p>`;
+      } else {
+        histContainer.innerHTML = sortedLogs.map(log => `
+          <div class="rounded-xl bg-court-card border border-court-border p-3 text-xs flex items-start justify-between gap-2">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-mono text-slate-300 font-semibold">${log.date}</span>
+                <span class="px-2 py-0.5 rounded bg-court-voltDim text-court-volt font-mono text-[11px]">${log.durationMins} 分钟</span>
+                <span class="px-2 py-0.5 rounded bg-court-bg text-court-cyan font-mono text-[11px]">RPE ${log.rpe}/10</span>
+              </div>
+              <div class="text-[11px] text-slate-400">训练模块：${(log.modules || []).join(' + ')}</div>
+              ${log.note ? `<p class="text-slate-300">${escapeHtml(log.note)}</p>` : ''}
+            </div>
+            <button onclick="deleteFitnessLog('${log.id}')" class="p-1 text-slate-500 hover:text-rose-400"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+          </div>
+        `).join('');
+      }
+    }
+
+    function toggleFitnessDrill(modId, drillId) {
+      const mod = appState.fitness.modules.find(m => m.id === modId);
+      if (!mod) return;
+      const drill = mod.drills.find(d => d.id === drillId);
+      if (!drill) return;
+      drill.done = !drill.done;
+      saveState();
+      renderFitnessTab();
+      lucide.createIcons();
+    }
+
+    function deleteFitnessDrill(modId, drillId) {
+      const mod = appState.fitness.modules.find(m => m.id === modId);
+      if (!mod) return;
+      mod.drills = mod.drills.filter(d => d.id !== drillId);
+      saveState();
+      renderFitnessTab();
+      lucide.createIcons();
+      showToast('已移除体能动作');
+    }
+
+    function openFitnessDrillModal(modId) {
+      document.getElementById('fitDrillModuleId').value = modId;
+      document.getElementById('fitDrillNameInput').value = '';
+      document.getElementById('fitDrillSchemeInput').value = '3组 × 12次';
+      document.getElementById('fitDrillBenefitInput').value = '';
+      openModal('fitnessDrillModal');
+    }
+
+    function handleSaveFitnessDrill(e) {
+      e.preventDefault();
+      const modId = document.getElementById('fitDrillModuleId').value;
+      const mod = appState.fitness.modules.find(m => m.id === modId);
+      if (!mod) return;
+      mod.drills.push({
+        id: 'fd_' + Date.now(),
+        name: document.getElementById('fitDrillNameInput').value.trim(),
+        scheme: document.getElementById('fitDrillSchemeInput').value.trim(),
+        benefit: document.getElementById('fitDrillBenefitInput').value.trim(),
+        done: false
+      });
+      saveState();
+      renderFitnessTab();
+      lucide.createIcons();
+      closeModal('fitnessDrillModal');
+      showToast('已添加新体能动作');
+    }
+
+    function openFitnessLogModal() {
+      document.getElementById('fitDateInput').value = getOffsetDateStr(0);
+      document.getElementById('fitDurationInput').value = '30';
+      document.getElementById('fitRpeSlider').value = 7;
+      updateRpeLabel(7);
+      document.getElementById('fitNoteInput').value = '';
+      openModal('fitnessLogModal');
+    }
+
+    function updateRpeLabel(val) {
+      const desc = val <= 4 ? '轻松热身' : val <= 7 ? '较吃力 · 有效刺激' : '力竭高强度';
+      document.getElementById('fitRpeDisplay').textContent = `RPE ${val} · ${desc}`;
+    }
+
+    function handleSaveFitnessLog(e) {
+      e.preventDefault();
+      const checkedModules = Array.from(document.querySelectorAll('input[name="fitModule"]:checked')).map(el => el.value);
+      appState.fitness.logs.push({
+        id: 'fl_' + Date.now(),
+        date: document.getElementById('fitDateInput').value,
+        durationMins: parseInt(document.getElementById('fitDurationInput').value, 10) || 30,
+        modules: checkedModules.length > 0 ? checkedModules : ['全项循环体能'],
+        rpe: parseInt(document.getElementById('fitRpeSlider').value, 10) || 7,
+        note: document.getElementById('fitNoteInput').value.trim()
+      });
+      // 打卡后自动重置动作勾选框，方便下次循环使用
+      appState.fitness.modules.forEach(m => m.drills.forEach(d => d.done = false));
+      saveState();
+      renderFitnessTab();
+      lucide.createIcons();
+      closeModal('fitnessLogModal');
+      showToast('🎉 已完成本次 30 分钟专项体能打卡！');
+    }
+
+    function deleteFitnessLog(id) {
+      appState.fitness.logs = appState.fitness.logs.filter(l => l.id !== id);
+      saveState();
+      renderFitnessTab();
+      lucide.createIcons();
+      showToast('已删除体能日志');
+    }
+
+    function resetWeeklyFitnessCount() {
+      const sevenDaysAgo = getOffsetDateStr(-6);
+      appState.fitness.logs = appState.fitness.logs.filter(l => l.date < sevenDaysAgo);
+      saveState();
+      renderFitnessTab();
+      lucide.createIcons();
+      showToast('已清零本周体能计数，开启新的一周！');
+    }
+
+    // =========================================================================
+    // 5. TAB 3: 失误雷达（高频失误与防错提醒）渲染与交互
+    // =========================================================================
+    function renderMistakesTab() {
+      const sortedAll = [...appState.mistakes].sort((a, b) => b.count - a.count);
+      const totalMistakeEvents = sortedAll.reduce((s, m) => s + Number(m.count || 0), 0);
+
+      // 渲染顶部 Top 3 上场前防错置顶提醒区
+      const topBanner = document.getElementById('topMistakesBanner');
+      const top3 = sortedAll.filter(m => m.count > 0).slice(0, 3);
+      if (top3.length === 0) {
+        topBanner.innerHTML = `<p class="text-xs text-slate-400">暂无累计失误记录，保持专注！</p>`;
+      } else {
+        topBanner.innerHTML = top3.map((m, idx) => `
+          <div class="rounded-xl bg-court-bg/85 border border-amber-500/25 p-2.5 flex items-start gap-2.5">
+            <span class="w-5 h-5 rounded-md bg-amber-500/20 text-amber-400 font-mono font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-white truncate">${escapeHtml(m.title)}</span>
+                <span class="text-[11px] font-mono text-amber-400 shrink-0">累计 ${m.count} 次</span>
+              </div>
+              <p class="text-[11px] text-amber-100/80 mt-0.5 leading-relaxed">💡 纠正口诀：${escapeHtml(m.fixCue)}</p>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // 筛选失误列表
+      const filtered = currentMistakeFilter === 'ALL'
+        ? sortedAll
+        : sortedAll.filter(m => m.category === currentMistakeFilter);
+
+      document.getElementById('mistakeCountBadge').textContent = filtered.length;
+      const listContainer = document.getElementById('mistakesListContainer');
+
+      if (filtered.length === 0) {
+        listContainer.innerHTML = `<div class="rounded-2xl bg-court-card border border-dashed border-court-border p-8 text-center text-xs text-slate-400">当前分类下暂无易错点记录，点击右上角“新增易错点”添加。</div>`;
+        return;
+      }
+
+      listContainer.innerHTML = filtered.map(m => {
+        const sharePct = totalMistakeEvents > 0 ? Math.round((m.count / totalMistakeEvents) * 100) : 0;
+        const isHighFreq = m.count >= 5;
+        return `
+          <article id="mistake-card-${m.id}" class="rounded-2xl bg-court-card border ${isHighFreq ? 'border-rose-500/35' : 'border-court-border'} p-4 transition">
+            <div class="flex items-start justify-between gap-3 mb-2">
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-2 flex-wrap mb-1">
+                  <span class="px-2 py-0.5 text-[10px] font-medium rounded-md bg-court-bg border border-court-border text-slate-300">${escapeHtml(m.category)}</span>
+                  <span class="text-[11px] font-mono text-slate-500">占比 ${sharePct}% · 最近 ${m.lastOccurred || '未记录'}</span>
+                </div>
+                <h4 class="text-sm font-bold text-white">${escapeHtml(m.title)}</h4>
+              </div>
+
+              <!-- 显眼的 +1 犯错记录按钮 -->
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="incrementMistakeCount('${m.id}')" class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 font-mono text-xs font-bold flex items-center gap-1 transition active:scale-90" title="又犯了一次这个老毛病？点击 +1 监督自己">
+                  <span>+1 犯错</span>
+                  <span class="px-1.5 py-0.2 rounded bg-rose-500/20 text-white">${m.count}</span>
+                </button>
+                <button onclick="openMistakeModal('${m.id}')" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- 频率占比进度条 -->
+            <div class="w-full h-1.5 bg-court-bg rounded-full overflow-hidden mb-2.5">
+              <div class="progress-fill h-full ${isHighFreq ? 'bg-court-rose' : 'bg-court-amber'} rounded-full" style="width: ${sharePct}%"></div>
+            </div>
+
+            <!-- 纠正口诀提示区 -->
+            <div class="rounded-xl bg-court-bg/75 border border-court-border/60 px-3 py-2 text-xs text-slate-300 flex items-start gap-2">
+              <span class="text-court-volt font-bold shrink-0">FIX:</span>
+              <span class="leading-relaxed">${escapeHtml(m.fixCue)}</span>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function setMistakeFilter(cat) {
+      currentMistakeFilter = cat;
+      document.querySelectorAll('.mistake-filter-btn').forEach(btn => {
+        if (btn.dataset.cat === cat) {
+          btn.className = 'mistake-filter-btn px-3 py-1 rounded-full text-xs font-bold bg-court-volt text-court-bg transition';
+        } else {
+          btn.className = 'mistake-filter-btn px-3 py-1 rounded-full text-xs font-medium bg-court-card text-slate-300 border border-court-border transition';
+        }
+      });
+      renderMistakesTab();
+      lucide.createIcons();
+    }
+
+    function incrementMistakeCount(id) {
+      const m = appState.mistakes.find(item => item.id === id);
+      if (!m) return;
+      m.count = Number(m.count || 0) + 1;
+      m.lastOccurred = getOffsetDateStr(0);
+      saveState();
+      renderMistakesTab();
+      lucide.createIcons();
+      const card = document.getElementById(`mistake-card-${id}`);
+      if (card) card.classList.add('bump-anim');
+      showToast(`已记录失误 +1（当前累计 ${m.count} 次），牢记：${m.fixCue.slice(0, 16)}...`);
+    }
+
+    function openMistakeModal(id = null) {
+      const delBtn = document.getElementById('deleteMistakeBtn');
+      if (id) {
+        const m = appState.mistakes.find(i => i.id === id);
+        if (!m) return;
+        document.getElementById('mistakeModalTitle').textContent = '编辑易错点与口诀';
+        document.getElementById('editMistakeId').value = m.id;
+        document.getElementById('mTitleInput').value = m.title;
+        document.getElementById('mCategorySelect').value = m.category;
+        document.getElementById('mCountInput').value = m.count;
+        document.getElementById('mFixCueInput').value = m.fixCue;
+        delBtn.classList.remove('hidden');
+      } else {
+        document.getElementById('mistakeModalTitle').textContent = '新增易错点与防错口诀';
+        document.getElementById('editMistakeId').value = '';
+        document.getElementById('mTitleInput').value = '';
+        document.getElementById('mCategorySelect').value = '步法/重心';
+        document.getElementById('mCountInput').value = '1';
+        document.getElementById('mFixCueInput').value = '';
+        delBtn.classList.add('hidden');
+      }
+      openModal('mistakeModal');
+    }
+
+    function handleSaveMistake(e) {
+      e.preventDefault();
+      const id = document.getElementById('editMistakeId').value;
+      const payload = {
+        title: document.getElementById('mTitleInput').value.trim(),
+        category: document.getElementById('mCategorySelect').value,
+        count: parseInt(document.getElementById('mCountInput').value, 10) || 0,
+        fixCue: document.getElementById('mFixCueInput').value.trim(),
+        lastOccurred: getOffsetDateStr(0)
+      };
+      if (id) {
+        const idx = appState.mistakes.findIndex(m => m.id === id);
+        if (idx !== -1) appState.mistakes[idx] = { ...appState.mistakes[idx], ...payload };
+        showToast('易错点已更新');
+      } else {
+        appState.mistakes.push({ id: 'm_' + Date.now(), ...payload });
+        showToast('已添加到失误监督雷达');
+      }
+      saveState();
+      renderMistakesTab();
+      lucide.createIcons();
+      closeModal('mistakeModal');
+    }
+
+    function handleDeleteMistake() {
+      const id = document.getElementById('editMistakeId').value;
+      if (!id) return;
+      appState.mistakes = appState.mistakes.filter(m => m.id !== id);
+      saveState();
+      renderMistakesTab();
+      lucide.createIcons();
+      closeModal('mistakeModal');
+      showToast('已删除该易错条目');
+    }
+
+    // =========================================================================
+    // 6. TAB 4: 战术系统（优势面武器墙 & 得分套路板）渲染与交互
+    // =========================================================================
+    function renderTacticsTab() {
+      // 1. 渲染优势面武器墙
+      const wpContainer = document.getElementById('weaponsGridContainer');
+      const tierColors = {
+        'A+': 'bg-court-volt text-court-bg font-extrabold',
+        'A': 'bg-court-cyan/20 text-court-cyan border border-court-cyan/40 font-bold',
+        'B': 'bg-slate-800 text-slate-300 border border-slate-700 font-semibold'
+      };
+
+      if (appState.weapons.length === 0) {
+        wpContainer.innerHTML = `<p class="text-xs text-slate-500 col-span-2 py-2">还没有录入个人优势项，点击右上角添加你的得分强项。</p>`;
+      } else {
+        wpContainer.innerHTML = appState.weapons.map(wp => `
+          <div onclick="openWeaponModal('${wp.id}')" class="cursor-pointer rounded-xl bg-court-bg/80 hover:bg-court-cardHover border border-court-border/80 p-3 transition flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="text-xs font-bold text-white truncate">${escapeHtml(wp.name)}</span>
+                <span class="px-2 py-0.5 text-[10px] font-mono rounded-md shrink-0 ${tierColors[wp.tier] || tierColors['A']}">${wp.tier}</span>
+              </div>
+              <p class="text-[11px] text-slate-400 leading-relaxed line-clamp-2">${escapeHtml(wp.desc || '点击编辑详情')}</p>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // 2. 渲染得分套路战术板
+      const tcContainer = document.getElementById('tacticsListContainer');
+      if (appState.tactics.length === 0) {
+        tcContainer.innerHTML = `<div class="rounded-2xl bg-court-card border border-dashed border-court-border p-8 text-center text-xs text-slate-400">暂无得分套路战术，点击“新增战术套路”建立你的 1-2 组合拳！</div>`;
+        return;
+      }
+
+      tcContainer.innerHTML = appState.tactics.map(tc => {
+        const winRate = tc.attempts > 0 ? Math.round((tc.wins / tc.attempts) * 100) : null;
+        const stepsLines = (tc.steps || '').split('\n').filter(Boolean);
+        return `
+          <article class="rounded-2xl bg-court-card border border-court-border p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex-1 min-w-0">
+                <h4 class="text-sm sm:text-base font-bold text-white leading-snug">${escapeHtml(tc.name)}</h4>
+                <div class="mt-1 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-court-bg border border-court-border/70 text-[11px] text-court-cyan">
+                  <span class="font-bold">触发时机:</span>
+                  <span>${escapeHtml(tc.trigger)}</span>
+                </div>
+              </div>
+              <button onclick="openTacticModal('${tc.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 shrink-0">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <!-- 执行步骤流程 -->
+            <div class="rounded-xl bg-court-bg/75 border border-court-border/60 p-3 space-y-1.5">
+              ${stepsLines.map(line => `
+                <div class="text-xs text-slate-200 leading-relaxed flex items-start gap-2">
+                  <span class="text-court-volt font-mono mt-0.5">▸</span>
+                  <span>${escapeHtml(line.replace(/^\d+[\.\、]\s*/, ''))}</span>
+                </div>
+              `).join('')}
+            </div>
+
+            <!-- 实战得分率统计与快捷赛后验证按钮 -->
+            <div class="pt-1 flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-2">
+                <span class="text-xs text-slate-400">实战执行得分率:</span>
+                <span class="font-mono text-sm font-bold ${winRate !== null && winRate >= 60 ? 'text-court-volt' : 'text-white'}">
+                  ${winRate !== null ? `${winRate}%` : '未验证'}
+                </span>
+                <span class="text-[11px] font-mono text-slate-500">(${tc.wins}胜 / ${tc.attempts}次)</span>
+              </div>
+
+              <div class="flex items-center gap-1.5">
+                <button onclick="recordTacticOutcome('${tc.id}', true)" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-semibold transition active:scale-95">
+                  +1 得分打成
+                </button>
+                <button onclick="recordTacticOutcome('${tc.id}', false)" class="px-2.5 py-1.5 rounded-lg bg-court-bg hover:bg-slate-800 border border-court-border text-slate-300 text-xs font-medium transition active:scale-95">
+                  +1 尝试未成
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function recordTacticOutcome(id, isWin) {
+      const tc = appState.tactics.find(t => t.id === id);
+      if (!tc) return;
+      tc.attempts = Number(tc.attempts || 0) + 1;
+      if (isWin) tc.wins = Number(tc.wins || 0) + 1;
+      saveState();
+      renderTacticsTab();
+      lucide.createIcons();
+      const rate = Math.round((tc.wins / tc.attempts) * 100);
+      showToast(isWin ? `战术得分 +1！当前实战得分率 ${rate}%` : `已记录战术尝试，当前得分率 ${rate}%`);
+    }
+
+    function openWeaponModal(id = null) {
+      const delBtn = document.getElementById('deleteWeaponBtn');
+      if (id) {
+        const wp = appState.weapons.find(i => i.id === id);
+        if (!wp) return;
+        document.getElementById('weaponModalTitle').textContent = '编辑优势面武器';
+        document.getElementById('editWeaponId').value = wp.id;
+        document.getElementById('wpNameInput').value = wp.name;
+        document.getElementById('wpTierSelect').value = wp.tier;
+        document.getElementById('wpDescInput').value = wp.desc || '';
+        delBtn.classList.remove('hidden');
+      } else {
+        document.getElementById('weaponModalTitle').textContent = '添加核心优势面';
+        document.getElementById('editWeaponId').value = '';
+        document.getElementById('wpNameInput').value = '';
+        document.getElementById('wpTierSelect').value = 'A';
+        document.getElementById('wpDescInput').value = '';
+        delBtn.classList.add('hidden');
+      }
+      openModal('weaponModal');
+    }
+
+    function handleSaveWeapon(e) {
+      e.preventDefault();
+      const id = document.getElementById('editWeaponId').value;
+      const payload = {
+        name: document.getElementById('wpNameInput').value.trim(),
+        tier: document.getElementById('wpTierSelect').value,
+        desc: document.getElementById('wpDescInput').value.trim()
+      };
+      if (id) {
+        const idx = appState.weapons.findIndex(w => w.id === id);
+        if (idx !== -1) appState.weapons[idx] = { ...appState.weapons[idx], ...payload };
+        showToast('优势面已更新');
+      } else {
+        appState.weapons.push({ id: 'wp_' + Date.now(), ...payload });
+        showToast('已添加核心优势武器');
+      }
+      saveState();
+      renderTacticsTab();
+      lucide.createIcons();
+      closeModal('weaponModal');
+    }
+
+    function handleDeleteWeapon() {
+      const id = document.getElementById('editWeaponId').value;
+      if (!id) return;
+      appState.weapons = appState.weapons.filter(w => w.id !== id);
+      saveState();
+      renderTacticsTab();
+      lucide.createIcons();
+      closeModal('weaponModal');
+      showToast('已删除优势项');
+    }
+
+    function openTacticModal(id = null) {
+      const delBtn = document.getElementById('deleteTacticBtn');
+      if (id) {
+        const tc = appState.tactics.find(i => i.id === id);
+        if (!tc) return;
+        document.getElementById('tacticModalTitle').textContent = '编辑得分套路战术';
+        document.getElementById('editTacticId').value = tc.id;
+        document.getElementById('tcNameInput').value = tc.name;
+        document.getElementById('tcTriggerInput').value = tc.trigger;
+        document.getElementById('tcStepsInput').value = tc.steps;
+        document.getElementById('tcWinsInput').value = tc.wins;
+        document.getElementById('tcAttemptsInput').value = tc.attempts;
+        delBtn.classList.remove('hidden');
+      } else {
+        document.getElementById('tacticModalTitle').textContent = '新增得分套路战术';
+        document.getElementById('editTacticId').value = '';
+        document.getElementById('tcNameInput').value = '';
+        document.getElementById('tcTriggerInput').value = '';
+        document.getElementById('tcStepsInput').value = '';
+        document.getElementById('tcWinsInput').value = '0';
+        document.getElementById('tcAttemptsInput').value = '0';
+        delBtn.classList.add('hidden');
+      }
+      openModal('tacticModal');
+    }
+
+    function handleSaveTactic(e) {
+      e.preventDefault();
+      const id = document.getElementById('editTacticId').value;
+      const wins = parseInt(document.getElementById('tcWinsInput').value, 10) || 0;
+      const attempts = Math.max(wins, parseInt(document.getElementById('tcAttemptsInput').value, 10) || 0);
+      const payload = {
+        name: document.getElementById('tcNameInput').value.trim(),
+        trigger: document.getElementById('tcTriggerInput').value.trim(),
+        steps: document.getElementById('tcStepsInput').value.trim(),
+        wins,
+        attempts
+      };
+      if (id) {
+        const idx = appState.tactics.findIndex(t => t.id === id);
+        if (idx !== -1) appState.tactics[idx] = { ...appState.tactics[idx], ...payload };
+        showToast('战术套路已更新');
+      } else {
+        appState.tactics.push({ id: 'tc_' + Date.now(), ...payload });
+        showToast('已添加新得分套路');
+      }
+      saveState();
+      renderTacticsTab();
+      lucide.createIcons();
+      closeModal('tacticModal');
+    }
+
+    function handleDeleteTactic() {
+      const id = document.getElementById('editTacticId').value;
+      if (!id) return;
+      appState.tactics = appState.tactics.filter(t => t.id !== id);
+      saveState();
+      renderTacticsTab();
+      lucide.createIcons();
+      closeModal('tacticModal');
+      showToast('已删除得分套路');
+    }
+
+    // =========================================================================
+    // 7. 全局 AI 全维度复盘指令生成与备份管理
+    // =========================================================================
+    function generateFullAiPrompt() {
+      const { name, startDate, endDate } = appState.cycle;
+      let md = `请你扮演一名拥有 ITF 认证背景的网球技术、体能与战术综合主教练。以下是我在【${name}】（${startDate} 至 ${endDate}）的全维度训练与比赛追踪数据，请进行跨维度交叉诊断：\n\n`;
+
+      // 1. 弱点多球
+      md += `### 一、 弱点专项（发球机与组合球复盘）\n`;
+      appState.weaknesses.forEach((w, i) => {
+        const m = getWeaknessMetrics(w.id);
+        const stageText = STAGE_CONFIG[w.stage]?.label || w.stage;
+        md += `${i + 1}. **${w.name}** [${stageText}]：累计 ${m.totalLoggedHours}/${w.targetHours}h，动作达标率 ${m.avgQuality !== null ? m.avgQuality + '%' : '待记录'}（${m.statusBadge.text}）\n`;
+        if (m.logs.length > 0 && m.logs[0].note) {
+          md += `   - 最新复盘体感：${m.logs[0].note}\n`;
+        }
+      });
+
+      // 2. 体能专项
+      const sevenDaysAgo = getOffsetDateStr(-6);
+      const recentFit = appState.fitness.logs.filter(l => l.date >= sevenDaysAgo);
+      md += `\n### 二、 体能专项强化（每周目标 3 次 × 30 分钟）\n`;
+      md += `- 近 7 天完成：${recentFit.length} / 3 次（累计 ${recentFit.reduce((s, l) => s + l.durationMins, 0)} 分钟）\n`;
+      recentFit.forEach(l => {
+        md += `  - [${l.date}] ${l.durationMins}分钟 | 模块: ${l.modules.join('+')} | RPE: ${l.rpe}/10 ${l.note ? '(' + l.note + ')' : ''}\n`;
+      });
+
+      // 3. 高频失误雷达
+      const topMistakes = [...appState.mistakes].sort((a, b) => b.count - a.count).slice(0, 4);
+      md += `\n### 三、 高频失误原因雷达（自我监督排行）\n`;
+      topMistakes.forEach((m, i) => {
+        md += `${i + 1}. **${m.title}** [${m.category}]：累计犯错 **${m.count} 次**（纠正口诀：${m.fixCue}）\n`;
+      });
+
+      // 4. 战术系统
+      md += `\n### 四、 优势面与得分套路战术系统\n`;
+      md += `- 核心优势武器：${appState.weapons.map(w => `${w.name}(${w.tier})`).join('、') || '暂无'}\n`;
+      appState.tactics.forEach(tc => {
+        const rate = tc.attempts > 0 ? Math.round((tc.wins / tc.attempts) * 100) + '%' : '未验证';
+        md += `- **${tc.name}**：实战得分率 ${rate} (${tc.wins}/${tc.attempts})\n`;
+      });
+
+      md += `\n### 五、 请你输出以下诊断建议\n`;
+      md += `1. **跨维度关联分析**：结合我的高频失误（如重心、盯球）与体能训练情况，分析它们是如何影响我发球机组合球达标率的？\n`;
+      md += `2. **战术与优势发挥**：如何把我的 A+/A 级优势武器更顺畅地融入到得分套路中？\n`;
+      md += `3. **下周具体行动清单**：给出发球机参数调整、体能侧重点以及下场前最重要的 2 条心理暗示。`;
+
+      return md;
+    }
+
+    function openAiExportModal() {
+      document.getElementById('aiPromptOutput').value = generateFullAiPrompt();
+      openModal('aiModal');
+    }
+
+    function copyAiPromptToClipboard() {
+      const textarea = document.getElementById('aiPromptOutput');
+      textarea.select();
+      textarea.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast('已复制全维度复盘指令，可直接发送给 AI 教练！');
+      } catch (err) {
+        showToast('复制失败，请手动全选文本框复制');
+      }
+    }
+
+    function exportJsonBackup() {
+      const dataStr = JSON.stringify(appState, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `CourtLab_Pro_Backup_${getOffsetDateStr(0)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('全量 JSON 备份已下载');
+    }
+
+    function importJsonBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (!imported.cycle || !imported.weaknesses || !imported.fitness || !imported.mistakes || !imported.tactics) {
+            throw new Error('格式不匹配');
+          }
+          appState = imported;
+          saveState();
+          renderAll();
+          closeModal('settingsModal');
+          showToast('数据已成功恢复');
+        } catch (err) {
+          showToast('导入失败：无效的备份文件');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function handleResetDemoData() {
+      const btn = document.getElementById('resetConfirmBtn');
+      if (btn.dataset.confirmed !== 'true') {
+        btn.dataset.confirmed = 'true';
+        btn.textContent = '再次点击确认重置（将覆盖当前全部记录）';
+        btn.classList.add('bg-rose-500', 'text-white');
+        clearTimeout(resetConfirmTimer);
+        resetConfirmTimer = setTimeout(() => {
+          btn.dataset.confirmed = 'false';
+          btn.textContent = '重置为初始演示数据';
+          btn.classList.remove('bg-rose-500', 'text-white');
+        }, 3500);
+        return;
+      }
+      appState = getDefaultState();
+      expandedWeaknessIds = new Set(['w_1']);
+      saveState();
+      renderAll();
+      closeModal('settingsModal');
+      showToast('已重置为初始演示数据');
+    }
+
+    // =========================================================================
+    // 8. 通用工具函数与初始化
+    // =========================================================================
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function appendNoteTag(inputId, tag) {
+      const el = document.getElementById(inputId);
+      const cur = el.value.trim();
+      if (!cur) el.value = tag;
+      else if (!cur.includes(tag)) el.value = `${cur}；${tag}`;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMessage').textContent = msg;
+      toast.classList.remove('opacity-0', '-translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', '-translate-y-2');
+      }, 2600);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function renderAll() {
+      renderWeaknessTab();
+      renderFitnessTab();
+      renderMistakesTab();
+      renderTacticsTab();
+      switchTab(appState.activeTab || 'weakness');
+      lucide.createIcons();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+    });
+  </script>
+</body>
+</html>
